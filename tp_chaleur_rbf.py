@@ -59,7 +59,9 @@ def solution_exacte(points, d=D, n_termes=150):
     m = 2 * n + 1
     angles = np.pi * np.outer(x - 1, m) / 2
     decroissance = np.exp(-d * np.pi**2 * np.outer(t, m**2) / 4)
-    return (800 / np.pi**2) * np.sum(np.cos(angles) * decroissance / m**2, axis=1)
+    result = (800 / np.pi**2) * np.sum(np.cos(angles) * decroissance / m**2, axis=1)
+    result[t == 0] = u_initiale(x[t == 0])
+    return result
 
 
 def main():
