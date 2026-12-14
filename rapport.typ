@@ -84,6 +84,34 @@ La séparation des variables conduit aux modes propres $sin(m pi x/2)$, associé
 $ u_"ex"(x,t)=frac(800,pi^2) sum_(n=0)^infinity frac(cos(frac(pi(2n+1)(x-1),2)) exp(-frac(D pi^2 (2n+1)^2 t,4)),(2n+1)^2). $
 Dans le calcul, 150 termes sont retenus pour les temps positifs. Pour $t=0$, la condition initiale est évaluée directement dans les expériences complémentaires.
 
+= Interpolation numérique
+== Principe et méthodes
+À partir de valeurs connues $y_j=f(x_j)$, on cherche une fonction $s$ telle que $s(x_j)=y_j$. Cette étape est distincte de la résolution de l'EDP.
+
+*Lagrange.* Le polynôme interpolateur s'écrit
+$ P(x)=sum_(j=1)^N y_j ell_j(x), quad ell_j(x)=product_(k != j) (x-x_k)/(x_j-x_k). $
+Le produit porte sur les indices de 1 à N, sauf j. Le calcul utilise la formulation barycentrique pour éviter le développement explicite du polynôme.
+
+*Splines cubiques.* Sur chaque intervalle, la fonction est un polynôme de degré au plus trois. La continuité de la fonction et de ses deux premières dérivées est imposée aux nœuds intérieurs. On utilise les conditions naturelles $s''(0)=s''(2)=0$.
+
+*Interpolation RBF.* On écrit
+$ s(x)=sum_(i=1)^N alpha_i phi(abs(x-x_i)), quad A_(j i)=phi(abs(x_j-x_i)). $
+Les coefficients satisfont $A alpha=y$. On compare les noyaux multiquadrique et gaussien, avec $c=0.5$.
+
+== Distribution et protocole
+Les points équidistants sont $x_j=2j/(N-1)$ et les points de Tchebychev–Lobatto sont $x_j=1-cos(j pi/(N-1))$, pour $j=0,dots,N-1$.
+On teste quatre tailles : 7, 11, 15 et 21 points, sur le profil initial thermique et sur la fonction de Runge $f(x)=1/(1+25(x-1)^2)$.
+Les erreurs sont évaluées sur une grille commune de 2001 points. Le profil thermique présente un angle en x = 1, tandis que la fonction de Runge est lisse et permet d'étudier les oscillations de l'interpolation polynomiale globale.
+
+#for (name, label) in (("thermique", "profil thermique"), ("runge", "fonction de Runge")) {
+  figure(image("figures/interpolation_" + name + ".svg", width: 100%), caption: [Comparaison des interpolants pour 15 points : #label.])
+  figure(image("figures/interpolation_erreurs_" + name + ".svg", width: 100%), caption: [Évolution de la RMSE : #label.])
+}
+Les performances doivent être comparées à partir des courbes et du fichier results/interpolation.csv. La concentration des points aux extrémités peut réduire les oscillations de Lagrange, mais ne garantit pas une amélioration pour toutes les méthodes, notamment pour le profil non dérivable au centre.
+
+== De l'interpolation à la collocation
+L'interpolation impose des valeurs connues. Dans la résolution de l'équation de la chaleur, ces valeurs ne sont disponibles que sur les conditions initiales et aux limites. Aux points intérieurs, on remplace donc les contraintes d'interpolation par l'application de l'opérateur différentiel. Cette généralisation conduit au système de collocation RBF étudié dans la section suivante.
+
 = Méthode RBF
 == Approximation multiquadrique
 On introduit les centres $X_i=(x_i,t_i)$ et la distance régularisée
