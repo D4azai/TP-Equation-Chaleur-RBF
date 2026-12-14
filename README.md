@@ -61,9 +61,14 @@ python experiences.py
 python distributions.py
 python validation.py
 python interpolation.py
+python experiences_2d.py
 typst compile rapport.typ
 ```
 
 ## Interpolation 1D
 
 `python interpolation.py` compare Lagrange, Newton (différences divisées), splines naturelles, MQ et GA sur deux fonctions et deux distributions de points. Il génère quatre figures SVG et `results/interpolation.csv` (80 configurations).
+
+## Extension 2D
+
+Lancer `python experiences_2d.py` pour comparer 18 configurations de collocation espace-temps sur une plaque carrée. Le script produit deux figures et `results/chaleur_2d.csv`. Le modèle sinusoïdal est un choix de validation complémentaire.
