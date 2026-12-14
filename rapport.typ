@@ -70,9 +70,6 @@ $ u_"exacte"(x,t) =
 = Résultats numériques
 Les figures suivantes sont générées par Python. Les interprétations doivent être rédigées après exécution et validation des résultats.
 
-#if "figures/comparaison.png" in () [
-  // Espace réservé.
-]
 #figure(
   image("figures/comparaison.png", width: 95%),
   caption: [Comparaison des profils de température exacts et RBF à différents instants.],
