@@ -1,5 +1,6 @@
 """Interpolation 1D : profil thermique et fonction de Runge."""
 import csv
+from timeit import repeat
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
@@ -23,6 +24,7 @@ def main():
     functions = {"thermique": lambda x: 100*(1-np.abs(x-1)),
                  "runge": lambda x: 1/(1+25*(x-1)**2)}
     rows = []
+    diagnostics = []
     for name, f in functions.items():
         fig, axes = plt.subplots(1, 2, figsize=(11,4), constrained_layout=True)
         for ax, distribution in zip(axes, ("uniforme","tchebychev")):
@@ -36,6 +38,16 @@ def main():
                 predictions = {"Lagrange": BarycentricInterpolator(q,y)(x),
                                "Newton": newton_interpolate(q,y,x),
                                "Spline": CubicSpline(q,y,bc_type="natural")(x)}
+                # Chronométrage construction + évaluation, hors tracés.
+                lag = lambda z: BarycentricInterpolator(q, y)(z)
+                new = lambda z: newton_interpolate(q, y, z)
+                diagnostic = dict(fonction=name, distribution=distribution, N=n,
+                    ecart_max=float(np.max(np.abs(predictions["Lagrange"]-predictions["Newton"]))),
+                    noeuds_lagrange=float(np.max(np.abs(lag(q)-y))),
+                    noeuds_newton=float(np.max(np.abs(new(q)-y))),
+                    lagrange_us=1e6*np.median(repeat(lambda: lag(x), number=5, repeat=5))/5,
+                    newton_us=1e6*np.median(repeat(lambda: new(x), number=5, repeat=5))/5)
+                diagnostics.append(diagnostic)
                 for method, kernel in (("MQ",lambda s: np.sqrt(s+c*c)),
                                        ("GA",lambda s: np.exp(-s/c**2))):
                     predictions[method] = kernel(r) @ solve(kernel(a),y)
@@ -66,6 +78,9 @@ def main():
         plt.close(fig)
     with open("results/interpolation.csv","w",newline="") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+
+    with open("results/newton_diagnostics.csv","w",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=list(diagnostics[0])); w.writeheader(); w.writerows(diagnostics)
 
 if __name__=="__main__":
     main()
