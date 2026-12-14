@@ -343,6 +343,32 @@ L’amplification mesure la variation relative des coefficients divisée par la 
 
 Pour la grille uniforme, les deux solveurs donnent une RMSE de 0,3726 et une amplification de 19,74. Pour la grille centre / initial, la SVD tronquée réduit la RMSE de 51,8843 à 0,2864, mais augmente le résidu algébrique de 0,000871 à 0,02354 et l’amplification de 5,26 à 38,44. La régularisation améliore donc ici la précision de la solution sans réduire la sensibilité mesurée pour cette perturbation particulière.
 
+= Extension bidimensionnelle de l'équation de la chaleur
+== Modèle et solution analytique
+On considère une plaque carrée de côté 2, avec une diffusivité D = 0,15 et un temps final T = 1. Ces paramètres et le profil sinusoïdal sont des choix expérimentaux complémentaires au problème 1D.
+$ partial_t u = D (partial_x^2 u + partial_y^2 u). $
+La température est nulle sur les quatre côtés et la condition initiale vaut
+$ u(x,y,0)=100 sin(pi x/2) sin(pi y/2). $
+Par séparation des variables, le laplacien spatial du produit des sinus vaut $-pi^2/2$ fois ce produit. On obtient donc
+$ u(x,y,t)=100 exp(-D pi^2 t/2) sin(pi x/2) sin(pi y/2). $
+
+== Collocation RBF espace-temps
+On utilise des centres $q_i=(x_i,y_i,t_i)$ et une approximation $u_h(p)=sum_i alpha_i phi(norm(p-q_i))$. En notant $s=norm(p-q_i)^2$ et $phi(r)=g(r^2)$, les dérivées nécessaires sont
+$ partial_t phi=2(t-t_i)g'(s), $
+$ Delta_(x,y) phi=4g'(s)+4((x-x_i)^2+(y-y_i)^2)g''(s). $
+Les lignes du système imposent les valeurs initiales et de frontière ou l'opérateur différentiel aux points intérieurs. Le nombre de centres vaut $N=n^2 N_t$.
+
+== Résultats expérimentaux
+On compare MQ, IMQ et GA pour c = 0,5, cinq instants et trois tailles spatiales (3, 5 et 7 points par direction), sur grilles uniformes et de Tchebychev–Lobatto en espace. La grille indépendante de validation comporte 31 × 31 × 11 points.
+#figure(image("figures/chaleur_2d_surfaces.png", width: 100%), caption: [Solutions exacte et approchée à t = 0,5, MQ et 125 centres uniformes.])
+#figure(image("figures/chaleur_2d_cartes.png", width: 95%), caption: [Diffusion thermique et erreurs absolues à trois instants. Les cartes de température partagent une échelle commune ; les cartes d'erreur ont des échelles propres.])
+#let data2d = csv("results/chaleur_2d.csv").slice(1)
+#table(columns: (1.3fr, 0.7fr, 0.6fr, 1fr, 1fr, 1fr), inset: 4pt,
+  table.header([Distribution], [Noyau], [N], [RMSE], [Erreur max.], [Conditionnement]),
+  ..data2d.map(r => (r.at(0), r.at(1), r.at(3), fmt(r.at(5)), fmt(r.at(6)), fmt(r.at(4)))).flatten()
+)
+La comparaison doit tenir compte simultanément de la précision et du conditionnement. Le passage à deux dimensions augmente rapidement le nombre de centres et le coût de la résolution dense. Le profil initial lisse de cette extension diffère du profil triangulaire 1D : les erreurs ne sont donc pas directement comparables.
+
 = Discussion
 Newton et Lagrange donnent des RMSE identiques à la précision affichée. Le choix de la formulation ne suffit donc pas à éliminer les oscillations de Runge ; la distribution des nœuds est déterminante dans les essais polynomiaux.
 L'étude d'interpolation montre que le choix des nœuds dépend de la méthode : les points de Tchebychev réduisent fortement les oscillations de Lagrange, tandis que les splines uniformes sont particulièrement précises dans les essais réalisés. Ces résultats ne se transposent pas directement à la collocation de l'EDP.
