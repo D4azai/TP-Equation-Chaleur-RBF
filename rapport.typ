@@ -159,6 +159,22 @@ Le nombre de centres est fixé à 35. Sept valeurs du paramètre $c$ sont compar
 La valeur 0,75 fournit la plus faible RMSE parmi les valeurs testées, tandis que 1 minimise l'erreur maximale. La valeur 0,05 présente une RMSE proche du minimum avec un conditionnement nettement inférieur. Le choix dépend donc du critère retenu ; aucune optimalité universelle n'est démontrée.
 
 #pagebreak()
+= Influence de la distribution des points
+== Points équidistants
+Sur un intervalle $[a,b]$, les points uniformes sont définis par
+$ x_i=a+(b-a)i/(N_x-1), quad i=0,dots,N_x-1. $
+Ils assurent un espacement constant.
+
+== Points de Tchebychev–Lobatto
+$ x_i=(a+b)/2-(b-a)/2 cos(frac(i pi,N_x-1)). $
+Cette distribution inclut les extrémités et concentre les points à leur voisinage. Son intérêt en interpolation polynomiale ne garantit pas une meilleure précision en collocation RBF.
+
+== Distributions adaptées
+Pour concentrer les points autour du sommet initial, on utilise $s_i=2i/(N_x-1)-1$ et $x_i=1+sign(s_i) abs(s_i)^1.7$. En temps, la transformation $t_j=T(j/(N_t-1))^2$ concentre les points près de l'instant initial. Ces transformations sont des choix expérimentaux.
+
+Six combinaisons sont comparées à nombre de centres et paramètre de forme identiques, sur la même grille de validation. Les résultats seront interprétés après exécution de distributions.py.
+
+#pagebreak()
 = Discussion
 La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
 
