@@ -17,23 +17,25 @@
     #linebreak()
     Faculté des Sciences et Techniques de Mohammedia
 
-    #v(1cm)
+    #v(0.4cm)
     #line(length: 100%, stroke: 2pt + teal)
-    #v(0.5cm)
+    #v(0.25cm)
     #text(fill: teal, weight: "bold", size: 13pt)[TRAVAUX PRATIQUES • CALCUL SCIENTIFIQUE]
-    #v(0.5cm)
+    #v(0.25cm)
     #text(fill: navy, size: 27pt, weight: "bold")[Résolution numérique de l'équation de la chaleur]
     #v(0.3cm)
     #text(size: 16pt)[Méthode des fonctions de base radiales (RBF)]
-    #v(0.5cm)
-    #image("figures/exacte_3d.png", width: 66%)
+    #v(0.25cm)
+    #image("figures/exacte_3d.png", width: 52%)
     #text(size: 10pt, fill: teal)[Diffusion thermique — solution analytique de référence]
-    #v(0.6cm)
+    #v(0.25cm)
     #text(weight: "bold")[Réalisé par : Aymane CHELLAK et Nawfal TAOUQi]
     #linebreak()
     Filière : Data Science et Informatique
     #v(0.3cm)
-    #link("https://github.com/D4azai/TP-Equation-Chaleur-RBF")[#image("github-qr.svg", width: 2.5cm)]
+     #text(size: 10pt, weight: "bold")[Le code source complet du TP est disponible sur GitHub.]
+    #v(0.15cm)
+    #link("https://github.com/D4azai/TP-Equation-Chaleur-RBF")[#image("github-qr.svg", width: 2.2cm)]
     #linebreak()
     #text(size: 9pt, fill: teal)[#link("https://github.com/D4azai/TP-Equation-Chaleur-RBF")[github.com/D4azai/TP-Equation-Chaleur-RBF]]
     #v(1fr)
@@ -248,8 +250,8 @@ Les raffinements spatial et temporel sont étudiés séparément, puis les noyau
 }
 == Résultats quantitatifs complémentaires
 #let rows = csv("results/validation.csv")
-#let header = rows.first()
-#let records = rows.slice(1).map(r => dictionary(..header.zip(r).map(pair => (pair.at(0), pair.at(1)))))
+#let headers = rows.first()
+#let records = rows.slice(1).map(r => headers.enumerate().fold((:), (acc, pair) => { acc.insert(pair.at(1), r.at(pair.at(0))); acc }))
 #let fmt(v) = {
   if v == "nan" or v == "inf" { [Non fini] } else {
     let n = float(v)
@@ -274,6 +276,8 @@ Les raffinements spatial et temporel sont étudiés séparément, puis les noyau
   ..stable.map(r => (r.espace + "/" + r.temps, r.method, fmt(r.rmse), fmt(r.algebraic), fmt(r.amplification))).flatten()
 )
 L’amplification mesure la variation relative des coefficients divisée par la perturbation relative imposée au second membre. Une réduction de cette amplification ne garantit pas une réduction de la RMSE : la troncature peut introduire un biais. Le conditionnement de la matrice originale ne change pas avec le solveur.
+
+Pour la grille uniforme, les deux solveurs donnent une RMSE de 0,3726 et une amplification de 19,74. Pour la grille centre / initial, la SVD tronquée réduit la RMSE de 51,8843 à 0,2864, mais augmente le résidu algébrique de 0,000871 à 0,02354 et l’amplification de 5,26 à 38,44. La régularisation améliore donc ici la précision de la solution sans réduire la sensibilité mesurée pour cette perturbation particulière.
 
 = Discussion
 La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
