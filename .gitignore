@@ -5,3 +5,5 @@ __pycache__/
 figures/*.png
 !figures/.gitkeep
 rapport.pdf
+
+results/*.csv
