@@ -1,104 +1,176 @@
-#set document(title: "Équation de la chaleur par RBF", author: "Aymane CHELLAK")
-#set page(paper: "a4", margin: 2.4cm, numbering: "1")
+#set document(title: "Résolution numérique de l'équation de la chaleur", author: "Aymane CHELLAK")
+#let navy = rgb("#17334a")
+#let teal = rgb("#087e83")
+#set page(paper: "a4", margin: (x: 2.2cm, y: 2cm), numbering: "1")
 #set text(font: "Libertinus Serif", size: 11pt, lang: "fr")
-#set par(justify: true)
+#set par(justify: true, leading: 0.65em)
 #set heading(numbering: "1.1")
+#show heading.where(level: 1): set text(fill: navy, size: 19pt)
+#show heading.where(level: 2): set text(fill: teal, size: 13pt)
+#set figure.caption(separator: [ — ])
+#let fig(path, cap, w: 82%) = figure(image("figures/" + path + ".png", width: w), caption: cap)
+#let tab(..cells) = table(columns: 4, align: (left, right, right, right), inset: 7pt, stroke: 0.4pt + luma(210), fill: (x,y) => if y == 0 { rgb("#e3eef2") } else { white }, ..cells)
 
-#align(center)[
-  #text(12pt)[Rapport de travaux pratiques]
+#page(numbering: none)[
+  #align(center)[
+    #text(fill: navy, weight: "bold", size: 14pt)[Université Hassan II de Casablanca]
+    #linebreak()
+    Faculté des Sciences et Techniques de Mohammedia
 
-  #v(1.5cm)
-  #text(21pt, weight: "bold")[Résolution numérique de l'équation de la chaleur par les fonctions de base radiales (RBF)]
-
-  #v(1cm)
-  #text(12pt)[Implémentation Python et analyse numérique]
-
-  #v(1cm)
-  Réalisé par : Aymane CHELLAK
-
-  Année universitaire : 2026–2027
+    #v(1cm)
+    #line(length: 100%, stroke: 2pt + teal)
+    #v(0.5cm)
+    #text(fill: teal, weight: "bold", size: 13pt)[TRAVAUX PRATIQUES • CALCUL SCIENTIFIQUE]
+    #v(0.5cm)
+    #text(fill: navy, size: 27pt, weight: "bold")[Résolution numérique de l'équation de la chaleur]
+    #v(0.3cm)
+    #text(size: 16pt)[Méthode des fonctions de base radiales (RBF)]
+    #v(0.5cm)
+    #image("figures/exacte_3d.png", width: 86%)
+    #text(size: 10pt, fill: teal)[Diffusion thermique — solution analytique de référence]
+    #v(0.6cm)
+    #text(weight: "bold")[Réalisé par : Aymane CHELLAK]
+    #linebreak()
+    Filière : Data Science et Informatique
+    #v(1fr)
+    #line(length: 100%, stroke: 1pt + teal)
+    Année universitaire 2026–2027
+  ]
 ]
-#v(1fr)
-#align(center)[Projet pédagogique — résultats expérimentaux à compléter]
-#pagebreak()
+#outline(title: "Table des matières", depth: 2)
+#v(0.8cm)
+#text(fill: navy, weight: "bold", size: 15pt)[Résumé]
 
-#outline(title: "Table des matières")
-#pagebreak()
+Ce TP étudie la résolution de l'équation de la chaleur unidimensionnelle par collocation globale à l'aide de fonctions multiquadriques. Une implémentation Python permet de comparer la solution numérique à une série de Fourier sur une grille de validation commune. Pour 30 centres, la RMSE vaut 1,0559 ; elle atteint 0,3726 pour 165 centres, au prix d'une augmentation importante du conditionnement matriciel. L'étude du paramètre de forme montre également un compromis entre précision et sensibilité numérique.
 
+*Mots-clés :* équation de la chaleur, RBF, collocation, Fourier, conditionnement.
+
+#pagebreak()
 = Introduction
-L'équation de la chaleur est une équation aux dérivées partielles parabolique décrivant la diffusion de la température dans un milieu. Ce travail étudie une approximation numérique par collocation à l'aide de fonctions de base radiales (RBF), puis la compare à une solution analytique obtenue par séparation des variables.
+La diffusion thermique décrit le transfert de chaleur des régions chaudes vers les régions froides. Le modèle étudié est une équation aux dérivées partielles parabolique. L'objectif est de transformer cette équation en un système algébrique grâce aux fonctions de base radiales, puis de quantifier la qualité de l'approximation.
+
+Le TP comporte trois objectifs : construire le système de collocation, comparer la solution obtenue à une référence analytique et étudier l'influence du nombre de centres et du paramètre de forme.
 
 = Modélisation mathématique
-La température $u(x,t)$ est définie sur $0 <= x <= 2$ et $0 <= t <= T$.
-On introduit la diffusivité thermique $D = k/(rho C)$.
+== Équation et conditions
+On considère une barre de longueur 2. La température $u(x,t)$ vérifie
+$ (partial u)/(partial t) = D (partial^2 u)/(partial x^2), quad D = k/(rho C). $
+La conductivité thermique est notée $k$, la masse volumique $rho$ et la capacité thermique massique $C$. La diffusivité $D$ gouverne la vitesse de diffusion.
 
-L'équation étudiée s'écrit :
-$ (partial u)/(partial t) = D (partial^2 u)/(partial x^2). $
+Les extrémités sont maintenues à température nulle :
+$ u(0,t)=u(2,t)=0. $
+La condition initiale est
+$ u_0(x)=cases(100x " si " 0 <= x <= 1, 100(2-x) " si " 1 < x <= 2). $
+Le profil est symétrique et atteint 100 au centre. Il est continu mais présente un changement brutal de pente en $x=1$.
 
-Les conditions aux limites homogènes sont $u(0,t) = u(2,t) = 0$.
+== Solution analytique
+La séparation des variables conduit aux modes propres $sin(m pi x/2)$, associés aux facteurs temporels $exp(-D m^2 pi^2 t/4)$. Les coefficients sont obtenus par projection de la condition initiale sur ces modes. Par symétrie, seuls les modes impairs subsistent. La série peut s'écrire
+$ u_"ex"(x,t)=frac(800,pi^2) sum_(n=0)^infinity frac(cos(frac(pi(2n+1)(x-1),2)) exp(-frac(D pi^2 (2n+1)^2 t,4)),(2n+1)^2). $
+Dans le calcul, 150 termes sont retenus pour les temps positifs. Pour $t=0$, la condition initiale est évaluée directement dans les expériences complémentaires.
 
-La condition initiale est triangulaire :
-$ u(x,0) = cases(100x " si " 0 <= x <= 1, 100(2-x) " si " 1 < x <= 2). $
-
+#pagebreak()
 = Méthode RBF
-On cherche une approximation sous la forme
-$ u_"RBF"(x,t) = sum_(i=1)^N alpha_i phi_i(x,t). $
+== Approximation multiquadrique
+On introduit les centres $X_i=(x_i,t_i)$ et la distance régularisée
+$ R_i(X)=sqrt((x-x_i)^2+(t-t_i)^2+c^2), quad c>0. $
+La solution est approchée par
+$ u_"RBF"(X)=sum_(i=1)^N alpha_i R_i(X). $
+Le paramètre $c$ contrôle la courbure des fonctions. Les coefficients $alpha_i$ sont déterminés en imposant les contraintes du problème aux points de collocation.
 
-La fonction de base multiquadrique utilisée est
-$ phi_i(x,t) = sqrt((x-x_i)^2 + (t-t_i)^2 + c^2). $
+== Opérateur différentiel
+On définit $cal(L)=partial_t-D partial_x^2$. Par dérivation,
+$ (partial R_i)/(partial t)=(t-t_i)/R_i, $
+$ (partial^2 R_i)/(partial x^2)=1/R_i-(x-x_i)^2/R_i^3. $
+Ainsi,
+$ cal(L) R_i=(t-t_i)/R_i-D(1/R_i-(x-x_i)^2/R_i^3). $
+La linéarité permet d'appliquer cet opérateur à chaque fonction de base indépendamment.
 
-En définissant l'opérateur
-$ cal(L) = partial_t - D partial_x^2, $
-on impose $cal(L) u_"RBF"=0$ aux points intérieurs, la condition initiale aux points du bord inférieur et les conditions de Dirichlet sur les bords latéraux.
+== Construction du système
+Pour chaque point $X_j$, une ligne de la matrice est construite selon sa catégorie :
+$ A_(j i)=cases(R_i(X_j) " pour CI ou CL", cal(L) R_i(X_j) " sinon"). $
+$ F_j=cases(u_0(x_j) " si " t_j=0, 0 " sinon"). $
+On obtient $A alpha=F$. Les coins sont traités par la condition initiale, compatible avec les conditions aux limites. Le système est résolu directement par SciPy, sans inversion explicite.
 
-= Formulation matricielle
-La collocation conduit à un système linéaire de la forme
-$ A bold(alpha) = bold(F). $
-Les inconnues sont les coefficients $alpha_i$ de la combinaison RBF. Le système est résolu avec `scipy.linalg.solve`.
+#fig("collocation", [Répartition des 30 points : condition initiale (CI), conditions aux limites (CL) et équation différentielle (EDP).], w: 60%)
 
-= Implémentation Python
-Le script `tp_chaleur_rbf.py` génère 30 centres sur une grille espace-temps, construit les matrices de collocation, calcule les coefficients et évalue la solution numérique sur une grille de visualisation.
+#pagebreak()
+= Protocole numérique
+Les calculs utilisent Python, NumPy, SciPy et Matplotlib. La configuration de référence comporte six positions spatiales et cinq instants, soit 30 centres. Les valeurs $D=0.15$, $T=1$ et $c=0.5$ sont les paramètres expérimentaux retenus.
 
-Les paramètres numériques provisoires sont $D=0.15$, $T=1$ et $c=0.5$. Ils sont choisis pour illustrer la procédure et doivent être confrontés aux consignes de l'enseignant.
+La validation utilise une grille indépendante de 121 positions et 61 instants, soit $M=7381$ points. Les indicateurs sont :
+$ "RMSE"=sqrt(1/M sum_(j=1)^M (u_"RBF"(X_j)-u_"ex"(X_j))^2), $
+$ E_"max"=max_j abs(u_"RBF"(X_j)-u_"ex"(X_j)), $
+$ kappa_2(A)=norm(A)_2 norm(A^(-1))_2. $
+Le résidu relatif algébrique $norm(A alpha-F)_2/norm(F)_2$ mesure la qualité de résolution du système, et non l'erreur de l'EDP sur tout le domaine.
 
-= Solution analytique de référence
-La solution de référence s'écrit
-$ u_"exacte"(x,t) =
-  frac(800,pi^2) sum_(n=0)^infinity
-  frac(cos(frac(pi(2n+1)(x-1),2)) exp(-frac(D pi^2(2n+1)^2 t,4)),(2n+1)^2). $
+= Résultats de référence
+#fig("comparaison", [Profils de température aux instants 0, 0,25, 0,5 et 1.], w: 88%)
 
-= Résultats numériques
-Les figures suivantes sont générées par Python. Les interprétations doivent être rédigées après exécution et validation des résultats.
+Les courbes montrent une diminution progressive de la température centrale et une bonne concordance aux instants positifs représentés. À l'instant initial, le sommet triangulaire est sous-estimé : la grille spatiale paire ne contient pas $x=1$ et les fonctions multiquadriques sont lisses.
 
-#figure(
-  image("figures/comparaison.png", width: 95%),
-  caption: [Comparaison des profils de température exacts et RBF à différents instants.],
+#pagebreak()
+== Distribution thermique et erreur
+#grid(columns: (1fr,1fr), gutter: 10pt,
+  fig("diffusion", [Carte thermique RBF.], w: 100%),
+  fig("erreur", [Carte de l'erreur absolue.], w: 100%),
 )
-#figure(
-  image("figures/erreur.png", width: 95%),
-  caption: [Erreur absolue entre approximation RBF et solution de référence.],
+La carte thermique confirme le refroidissement de la barre et la symétrie du profil. La carte d'erreur montre une concentration de l'écart au voisinage de $(1,0)$, là où la condition initiale est non dérivable.
+
+#grid(columns: (1fr,1fr), gutter: 10pt,
+  fig("exacte_3d", [Surface analytique.], w: 100%),
+  fig("rbf_3d", [Surface numérique RBF.], w: 100%),
 )
+Les surfaces permettent d'observer simultanément la position, le temps et la température. La différence principale concerne le sommet initial ; les profils se rapprochent ensuite sous l'effet de la diffusion. Les échelles verticales des deux figures ne sont pas identiques.
 
-== Visualisations tridimensionnelles
+#fig("erreur_3d", [Localisation tridimensionnelle de l'erreur.], w: 57%)
 
-#figure(image("figures/exacte_3d.png", width: 90%), caption: [Solution analytique])
+#pagebreak()
+= Étude de convergence
+Pour $c=0.5$, cinq configurations ont été évaluées sur la même grille de validation. Les résultats ci-dessous proviennent de l'exécution du script expérimental.
 
-#figure(image("figures/rbf_3d.png", width: 90%), caption: [Approximation RBF])
+#tab([*N*],[*RMSE*],[*Erreur max.*],[*Conditionnement*],
+[30],[1,0559],[13,5526],[1,38 × 10⁴],
+[35],[2,2524],[8,7386],[1,71 × 10⁴],
+[63],[1,1319],[5,9487],[6,71 × 10⁵],
+[99],[0,6746],[4,4306],[2,30 × 10⁷],
+[165],[0,3726],[3,4319],[1,04 × 10⁹])
 
-#figure(image("figures/erreur_3d.png", width: 90%), caption: [Erreur absolue])
+#fig("convergence", [Évolution des erreurs et du conditionnement en fonction de N.], w: 100%)
 
-#figure(image("figures/diffusion.png", width: 90%), caption: [Carte de diffusion thermique])
+Entre 30 et 165 centres, la RMSE diminue de 64,7 % et l'erreur maximale de 74,7 %. Cependant, la RMSE augmente d'abord pour 35 centres : inclure le sommet initial ne garantit pas une meilleure approximation globale. Les grilles changent simultanément en espace et en temps ; cette expérience ne démontre donc pas un ordre de convergence.
 
-#figure(image("figures/collocation.png", width: 90%), caption: [Points de collocation])
+Le conditionnement augmente de près de cinq ordres de grandeur. Un résidu algébrique faible ne garantit pas à lui seul la robustesse des coefficients face aux perturbations numériques.
 
-#figure(image("figures/convergence.png", width: 90%), caption: [Influence du nombre de points])
+#pagebreak()
+= Influence du paramètre de forme
+Le nombre de centres est fixé à 35. Sept valeurs du paramètre $c$ sont comparées.
 
-#figure(image("figures/sensibilite.png", width: 90%), caption: [Influence du paramètre de forme])
+#tab([*c*],[*RMSE*],[*Erreur max.*],[*Conditionnement*],
+[0,05],[2,1705],[8,7818],[280],
+[0,10],[2,7113],[10,1561],[422],
+[0,20],[2,8820],[10,3258],[1 015],
+[0,35],[2,4475],[9,3955],[4 070],
+[0,50],[2,2524],[8,7386],[17 059],
+[0,75],[2,1474],[7,9048],[192 406],
+[1,00],[2,2672],[7,3687],[2 417 541])
 
-Les expériences complémentaires utilisent une grille de validation commune. La condition initiale exacte est évaluée directement à temps nul pour éviter l'erreur de troncature de Fourier. Les résultats détaillés sont exportés dans les fichiers CSV.
+#fig("sensibilite", [Influence de c sur la précision et le conditionnement.], w: 100%)
 
+La valeur 0,75 fournit la plus faible RMSE parmi les valeurs testées, tandis que 1 minimise l'erreur maximale. La valeur 0,05 présente une RMSE proche du minimum avec un conditionnement nettement inférieur. Le choix dépend donc du critère retenu ; aucune optimalité universelle n'est démontrée.
+
+#pagebreak()
 = Discussion
-À compléter avec les valeurs calculées de l'erreur maximale, de la RMSE et du conditionnement de la matrice. Examiner l'influence de la forme des RBF et du nombre de points de collocation.
+La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
+
+Le script principal utilise une série de Fourier tronquée même à temps nul, ce qui explique sa RMSE de 1,05568 et son erreur maximale de 13,4175. Les tableaux de ce rapport utilisent exclusivement la référence expérimentale corrigée à temps nul : RMSE 1,05587 et erreur maximale 13,55261.
+
+Les principales limites sont le caractère non lisse du profil initial, le conditionnement des matrices denses et l'absence d'une étude séparée des raffinements spatial et temporel. Une validation supplémentaire pourrait mesurer le résidu différentiel sur des points indépendants et comparer des grilles non uniformes.
 
 = Conclusion
-À rédiger après l'analyse effective des résultats.
+Ce TP a permis de résoudre l'équation de la chaleur par collocation RBF et de comparer les résultats à une solution analytique. La méthode transforme l'EDP en un système linéaire et reproduit la diffusion thermique avec une précision satisfaisante aux instants positifs étudiés.
+
+Le raffinement jusqu'à 165 centres réduit significativement les erreurs, mais augmente fortement le conditionnement. L'étude du paramètre de forme confirme que précision et robustesse numérique doivent être considérées conjointement.
+
+= Références
+- Support de cours : TP 1.2, RBF — Équation de la chaleur, document fourni par l'enseignant.
+- Code et expériences numériques : #link("https://github.com/D4azai/TP-Equation-Chaleur-RBF")[dépôt du TP].
