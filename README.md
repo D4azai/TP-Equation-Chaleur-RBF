@@ -49,3 +49,16 @@ Ce projet est un TP pédagogique, et non une validation automatique de la conver
 ## Distribution des points de collocation
 
 Exécuter `python distributions.py` pour comparer six distributions sur quatre tailles de grille. Les figures `distributions.png` et `distributions_comparaison.png` et le CSV `results/distributions.csv` sont générés localement. Les résultats doivent être analysés après exécution.
+
+## Validation avancée
+
+Lancer `python validation.py` pour comparer MQ, IMQ et GA, séparer les raffinements, mesurer le résidu EDP et tester la sensibilité aux perturbations ainsi que la SVD tronquée. Les résultats sont dans results/validation.csv. Les figures SVG sont générées dans figures/. Les nouvelles expériences doivent être interprétées après exécution.
+
+Ordre complet :
+```bash
+python tp_chaleur_rbf.py
+python experiences.py
+python distributions.py
+python validation.py
+typst compile rapport.typ
+```
