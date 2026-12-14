@@ -53,7 +53,7 @@ Ce TP étudie la résolution de l'équation de la chaleur unidimensionnelle par 
 = Introduction
 La diffusion thermique décrit le transfert de chaleur des régions chaudes vers les régions froides. Le modèle étudié est une équation aux dérivées partielles parabolique. L'objectif est de transformer cette équation en un système algébrique grâce aux fonctions de base radiales, puis de quantifier la qualité de l'approximation.
 
-Les différences finies approchent les dérivées sur une grille ; les éléments finis utilisent une formulation variationnelle. La collocation RBF choisie ici impose directement les contraintes ponctuelles et permet de modifier la répartition des centres sans reconstruire une connectivité de maillage. En contrepartie, elle produit une matrice dense.
+Les différences finies approchent les dérivées sur une grille ; les éléments finis utilisent une formulation variationnelle. La collocation RBF choisie ici impose directement les contraintes ponctuelles et permet de modifier la répartition des centres sans reconstruire une connectivité de maillage. En contrepartie, elle produit une matrice dense. Pour les fondements de l’approximation sans maillage, voir Fasshauer (2007) et Wendland (2005).
 
 Le TP comporte trois objectifs : construire le système de collocation, comparer la solution obtenue à une référence analytique et étudier l'influence du nombre de centres et du paramètre de forme.
 
@@ -210,14 +210,21 @@ La concentration temporelle près de $t=0$ améliore toutefois la RMSE pour $N=3
 
 = Implémentation et validation avancée
 == Algorithme
-#block(fill: rgb("#e3eef2"), inset: 12pt, radius: 4pt)[
-  1. Définir les paramètres et générer les centres.
-  2. Évaluer le noyau et ses dérivées.
-  3. Assembler les lignes CI, CL et EDP.
-  4. Résoudre le système linéaire sans inversion explicite.
-  5. Évaluer la solution sur la grille de validation.
-  6. Calculer les erreurs, le résidu et le conditionnement.
-]
+#figure(
+  align(center)[
+    #for (i, step) in ("Paramètres et centres", "Noyaux et dérivées", "Assemblage CI / CL / EDP", "Résolution du système", "Évaluation sur la grille", "Erreurs, résidu et conditionnement").enumerate() {
+      if i > 0 { block(above: 2pt, below: 2pt)[↓] }
+      block(width: 72%, fill: rgb("#e3eef2"), stroke: 0.6pt + teal, radius: 4pt, inset: 6pt)[#step]
+    }
+  ], caption: [Organigramme de la résolution numérique.],
+)
+Le calcul des dérivées repose sur des opérations vectorisées NumPy :
+```python
+dx = p[:, None, 0] - q[None, :, 0]
+dt = p[:, None, 1] - q[None, :, 1]
+s = dx**2 + dt**2
+```
+Les lignes de frontière et de condition initiale remplacent les lignes différentielles correspondantes avant la résolution.
 
 == Noyaux complémentaires
 En notant $s=(x-x_i)^2+(t-t_i)^2$, on compare les fonctions multiquadrique, multiquadrique inverse et gaussienne :
@@ -225,7 +232,7 @@ $ phi_"MQ"(s)=sqrt(s+c^2), quad phi_"IMQ"(s)=1/sqrt(s+c^2). $
 $ phi_"GA"(s)=exp(-s/c^2). $
 Pour un noyau écrit comme fonction de $s$, la règle de chaîne donne
 $ cal(L) phi=2(t-t_i)phi'(s)-D(2phi'(s)+4(x-x_i)^2 phi''(s)). $
-Le même paramètre numérique ne correspond pas nécessairement à la même largeur effective pour tous les noyaux.
+Le même paramètre numérique ne correspond pas nécessairement à la même largeur effective pour tous les noyaux. Voir également Fornberg et Flyer (2015).
 
 == Résidu et stabilité
 Le résidu différentiel est $cal(R)(x,t)=cal(L) u_"RBF"(x,t)$. Il est évalué sur les points intérieurs de la grille de validation, distincte de la grille de collocation mais pouvant partager certains points.
@@ -239,12 +246,41 @@ Les raffinements spatial et temporel sont étudiés séparément, puis les noyau
   figure(image("figures/" + name + ".svg", width: if name == "residu" { 68% } else { 95% }), caption: cap)
   if name == "residu" [Le résidu est maximal près du sommet initial et reste notable près des frontières. La collocation ponctuelle ne garantit donc pas la satisfaction globale de l’EDP.] else if name == "spatial" [À nombre d’instants fixé, la RMSE diminue avec le raffinement spatial, tandis que le conditionnement augmente.] else if name == "temporel" [Le gain de précision ralentit aux grands nombres d’instants, malgré une hausse rapide du conditionnement.] else if name == "noyaux" [Le noyau gaussien est particulièrement sensible au paramètre de forme. Le noyau multiquadrique présente une RMSE plus stable sur les valeurs testées.] else [La concentration simultanée des centres peut dégrader fortement la précision lorsque le paramètre de forme augmente.]
 }
+== Résultats quantitatifs complémentaires
+#let rows = csv("results/validation.csv")
+#let header = rows.first()
+#let records = rows.slice(1).map(r => dictionary(..header.zip(r).map(pair => (pair.at(0), pair.at(1)))))
+#let fmt(v) = {
+  if v == "nan" or v == "inf" { [Non fini] } else {
+    let n = float(v)
+    if n == 0 { [0] } else if calc.abs(n) >= 10000 or calc.abs(n) < 0.001 {
+      let e = int(calc.floor(calc.log(calc.abs(n), base: 10)))
+      [#str(calc.round(n / calc.pow(10, e), digits: 3)) × 10#super(str(e))]
+    } else { str(calc.round(n, digits: 4)) }
+  }
+}
+#for (study, title) in (("spatial", "Raffinement spatial"), ("temporel", "Raffinement temporel"), ("noyaux", "Noyaux"), ("distribution_c", "Distributions et forme")) {
+  heading(level: 3, title)
+  let rr = records.filter(r => r.study == study)
+  table(columns: (1.6fr, 0.6fr, 0.6fr, 0.8fr, 1fr), inset: 4pt,
+    table.header([Configuration], [N], [c], [RMSE], [Conditionnement]),
+    ..rr.map(r => (if study == "distribution_c" { r.espace + "/" + r.temps } else { r.kernel }, r.N, r.c, fmt(r.rmse), fmt(r.condition))).flatten()
+  )
+}
+== Comparaison directe et SVD tronquée
+#let stable = records.filter(r => r.study == "stabilite")
+#table(columns: (1.3fr, 0.8fr, 0.8fr, 1fr, 1fr), inset: 4pt,
+  table.header([Distribution], [Méthode], [RMSE], [Résidu algébrique], [Amplification]),
+  ..stable.map(r => (r.espace + "/" + r.temps, r.method, fmt(r.rmse), fmt(r.algebraic), fmt(r.amplification))).flatten()
+)
+L’amplification mesure la variation relative des coefficients divisée par la perturbation relative imposée au second membre. Une réduction de cette amplification ne garantit pas une réduction de la RMSE : la troncature peut introduire un biais. Le conditionnement de la matrice originale ne change pas avec le solveur.
+
 = Discussion
 La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
 
 Les deux scripts évaluent désormais directement la condition initiale à temps nul. Les tableaux utilisent la référence expérimentale : RMSE 1,05587 et erreur maximale 13,55261.
 
-Les raffinements indépendants montrent une diminution de la RMSE, accompagnée d'une hausse du conditionnement. Le gain temporel tend à ralentir pour les configurations étudiées. Le résidu différentiel reste particulièrement marqué près du sommet initial et des frontières spatiales. Les principales limites sont le profil initial non dérivable, le conditionnement des matrices denses et la dépendance au choix des centres et du noyau. Les résultats de la SVD doivent être quantifiés à partir du fichier validation.csv.
+Les raffinements indépendants montrent une diminution de la RMSE, accompagnée d'une hausse du conditionnement. Le gain temporel tend à ralentir pour les configurations étudiées. Le résidu différentiel reste particulièrement marqué près du sommet initial et des frontières spatiales. Les principales limites sont le profil initial non dérivable, le conditionnement des matrices denses et la dépendance au choix des centres et du noyau. La comparaison quantitative de la SVD est présentée dans la section précédente.
 
 = Conclusion
 Ce TP a permis de résoudre l'équation de la chaleur par collocation RBF et de comparer les résultats à une solution analytique. La méthode transforme l'EDP en un système linéaire et reproduit la diffusion thermique avec une précision satisfaisante aux instants positifs étudiés.
