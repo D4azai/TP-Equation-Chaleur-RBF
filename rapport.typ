@@ -170,9 +170,35 @@ $ x_i=(a+b)/2-(b-a)/2 cos(frac(i pi,N_x-1)). $
 Cette distribution inclut les extrémités et concentre les points à leur voisinage. Son intérêt en interpolation polynomiale ne garantit pas une meilleure précision en collocation RBF.
 
 == Distributions adaptées
-Pour concentrer les points autour du sommet initial, on utilise $s_i=2i/(N_x-1)-1$ et $x_i=1+sign(s_i) abs(s_i)^1.7$. En temps, la transformation $t_j=T(j/(N_t-1))^2$ concentre les points près de l'instant initial. Ces transformations sont des choix expérimentaux.
+Pour concentrer les points autour du sommet initial, on utilise $s_i=2i/(N_x-1)-1$ et $x_i=1+"sgn"(s_i) abs(s_i)^1.7$. En temps, la transformation $t_j=T(j/(N_t-1))^2$ concentre les points près de l'instant initial. Ces transformations sont des choix expérimentaux.
 
-Six combinaisons sont comparées à nombre de centres et paramètre de forme identiques, sur la même grille de validation. Les résultats seront interprétés après exécution de distributions.py.
+Six combinaisons sont comparées avec $c=0.5$ et les mêmes valeurs de $N$ sur la grille de validation commune. Les résultats ci-dessous proviennent des 24 exécutions du script distributions.py.
+
+#table(
+  columns: (1.55fr, 1fr, 0.8fr, 0.9fr, 1fr),
+  inset: 5pt,
+  stroke: 0.4pt + luma(210),
+  [*Espace*], [*Temps*], [*N*], [*RMSE*], [*$kappa_2(A)$*],
+  [Uniforme], [Uniforme], [35], [2,2524], [1,71 × 10⁴],
+  [Uniforme], [Uniforme], [165], [0,3726], [1,04 × 10⁹],
+  [Tchebychev], [Uniforme], [35], [3,5894], [6,05 × 10⁴],
+  [Tchebychev], [Uniforme], [165], [0,6742], [3,46 × 10¹⁰],
+  [Tchebychev], [Tchebychev], [35], [3,0809], [6,74 × 10⁴],
+  [Tchebychev], [Tchebychev], [165], [0,6028], [7,78 × 10¹¹],
+  [Centre], [Uniforme], [35], [2,2219], [9,29 × 10⁴],
+  [Centre], [Uniforme], [165], [32,3668], [1,60 × 10¹²],
+  [Centre], [Initial], [35], [2,2143], [9,58 × 10⁵],
+  [Centre], [Initial], [165], [51,8831], [4,34 × 10¹⁵],
+  [Uniforme], [Initial], [35], [1,5013], [1,93 × 10⁵],
+  [Uniforme], [Initial], [165], [0,6940], [2,48 × 10¹²],
+)
+
+À $N=165$, les points uniformes en espace et en temps donnent la plus faible RMSE des six distributions testées. Les distributions concentrées au centre dégradent fortement la précision lorsque le maillage est raffiné. La configuration « centre / initial » atteint $kappa_2(A) approx 4.34 times 10^15$ et déclenche un avertissement de matrice mal conditionnée. Ces résultats illustrent que la concentration des points ne suffit pas à améliorer une méthode RBF globale ; elle peut provoquer une instabilité numérique.
+
+La concentration temporelle près de $t=0$ améliore toutefois la RMSE pour $N=35$ avec une grille spatiale uniforme : 1,5013 contre 2,2524. Cet avantage disparaît à $N=165$, où le conditionnement devient beaucoup plus élevé.
+
+#figure(image("figures/distributions.png", width: 95%), caption: [Six répartitions de points de collocation étudiées.])
+#figure(image("figures/distributions_comparaison.png", width: 95%), caption: [Influence de la distribution des points sur les erreurs et le conditionnement en fonction du nombre de centres.])
 
 #pagebreak()
 = Discussion
