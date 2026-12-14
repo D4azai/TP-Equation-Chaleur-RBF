@@ -20,6 +20,16 @@ python tp_chaleur_rbf.py
 
 Le programme crée `figures/comparaison.png` et `figures/erreur.png` et affiche les erreurs sur une grille de validation.
 
+## Expériences complémentaires
+
+Python est autorisé pour ce TP.
+
+```bash
+python experiences.py
+```
+
+Ce script génère les surfaces 3D exacte, RBF et erreur, la carte de diffusion, le maillage de collocation, les courbes de convergence et de sensibilité. Les tableaux CSV dans `results/` contiennent RMSE globale, initiale et à temps positif, erreur maximale, conditionnement, résidu relatif et avertissements du solveur. La convergence n'est pas supposée monotone.
+
 ## Rapport Typst
 
 Ouvrir `rapport.typ` dans Typst (https://typst.app/) après avoir lancé le code Python pour générer les figures. Pour compiler en local :
@@ -33,6 +43,5 @@ typst compile rapport.typ rapport.pdf
 - vérifier les valeurs physiques et le temps final avec le professeur ;
 - comparer plusieurs nombres de centres et paramètres de forme ;
 - interpréter les résultats numériques et mettre à jour le rapport ;
-- si MATLAB est obligatoire, demander l'autorisation de présenter Python à la place.
 
 Ce projet est un TP pédagogique, et non une validation automatique de la convergence RBF.
