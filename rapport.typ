@@ -79,6 +79,24 @@ Les figures suivantes sont générées par Python. Les interprétations doivent 
   caption: [Erreur absolue entre approximation RBF et solution de référence.],
 )
 
+== Visualisations tridimensionnelles
+
+#figure(image("figures/exacte_3d.png", width: 90%), caption: [Solution analytique])
+
+#figure(image("figures/rbf_3d.png", width: 90%), caption: [Approximation RBF])
+
+#figure(image("figures/erreur_3d.png", width: 90%), caption: [Erreur absolue])
+
+#figure(image("figures/diffusion.png", width: 90%), caption: [Carte de diffusion thermique])
+
+#figure(image("figures/collocation.png", width: 90%), caption: [Points de collocation])
+
+#figure(image("figures/convergence.png", width: 90%), caption: [Influence du nombre de points])
+
+#figure(image("figures/sensibilite.png", width: 90%), caption: [Influence du paramètre de forme])
+
+Les expériences complémentaires utilisent une grille de validation commune. La condition initiale exacte est évaluée directement à temps nul pour éviter l'erreur de troncature de Fourier. Les résultats détaillés sont exportés dans les fichiers CSV.
+
 = Discussion
 À compléter avec les valeurs calculées de l'erreur maximale, de la RMSE et du conditionnement de la matrice. Examiner l'influence de la forme des RBF et du nombre de points de collocation.
 
