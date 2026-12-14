@@ -45,3 +45,7 @@ typst compile rapport.typ rapport.pdf
 - interpréter les résultats numériques et mettre à jour le rapport ;
 
 Ce projet est un TP pédagogique, et non une validation automatique de la convergence RBF.
+
+## Distribution des points de collocation
+
+Exécuter `python distributions.py` pour comparer six distributions sur quatre tailles de grille. Les figures `distributions.png` et `distributions_comparaison.png` et le CSV `results/distributions.csv` sont générés localement. Les résultats doivent être analysés après exécution.
