@@ -60,5 +60,10 @@ python tp_chaleur_rbf.py
 python experiences.py
 python distributions.py
 python validation.py
+python interpolation.py
 typst compile rapport.typ
 ```
+
+## Interpolation 1D
+
+`python interpolation.py` compare Lagrange, splines naturelles, MQ et GA sur deux fonctions et deux distributions de points. Il génère quatre figures SVG et `results/interpolation.csv` (64 configurations).
