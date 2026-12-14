@@ -66,4 +66,4 @@ typst compile rapport.typ
 
 ## Interpolation 1D
 
-`python interpolation.py` compare Lagrange, splines naturelles, MQ et GA sur deux fonctions et deux distributions de points. Il génère quatre figures SVG et `results/interpolation.csv` (64 configurations).
+`python interpolation.py` compare Lagrange, Newton (différences divisées), splines naturelles, MQ et GA sur deux fonctions et deux distributions de points. Il génère quatre figures SVG et `results/interpolation.csv` (80 configurations).
