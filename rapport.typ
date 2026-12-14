@@ -92,6 +92,12 @@ Dans le calcul, 150 termes sont retenus pour les temps positifs. Pour $t=0$, la 
 $ P(x)=sum_(j=1)^N y_j ell_j(x), quad ell_j(x)=product_(k != j) (x-x_k)/(x_j-x_k). $
 Le produit porte sur les indices de 1 à N, sauf j. Le calcul utilise la formulation barycentrique pour éviter le développement explicite du polynôme.
 
+*Newton.* Pour N nœuds distincts, on utilise les différences divisées :
+$ P(x)=a_0+sum_(k=1)^(N-1) a_k product_(j=0)^(k-1)(x-x_j). $
+En posant $d_i^(0)=y_i$, on calcule
+$ d_i^(k)=(d_(i+1)^(k-1)-d_i^(k-1))/(x_(i+k)-x_i), quad a_k=d_0^(k). $
+Le polynôme est évalué sous forme emboîtée. Newton et Lagrange définissent le même polynôme en arithmétique exacte ; leurs écarts numériques éventuels proviennent des arrondis. Newton ne supprime donc pas le phénomène de Runge.
+
 *Splines cubiques.* Sur chaque intervalle, la fonction est un polynôme de degré au plus trois. La continuité de la fonction et de ses deux premières dérivées est imposée aux nœuds intérieurs. On utilise les conditions naturelles $s''(0)=s''(2)=0$.
 
 *Interpolation RBF.* On écrit
@@ -110,12 +116,13 @@ Les erreurs sont évaluées sur une grille commune de 2001 points. Le profil the
 == Analyse quantitative des interpolants
 #table(columns: (2fr, 1fr, 1fr, 1fr, 1fr),
   table.header([Méthode], [Thermique uniforme], [Thermique Tchebychev], [Runge uniforme], [Runge Tchebychev]),
+  [Newton], [—], [—], [—], [—],
   [Lagrange], [1898.4061], [0.9733], [11.923549], [0.008004],
   [Spline], [0.3888], [0.7556], [0.000879], [0.000897],
   [MQ], [0.5251], [0.8595], [0.000964], [0.004547],
   [GA], [66.8602], [0.8823], [0.370953], [0.005221],
 )
-Les RMSE ci-dessus correspondent à 21 points et aux résultats de l'exécution locale. Pour le profil thermique, les splines sur grille uniforme donnent la meilleure RMSE parmi les configurations testées. Pour Runge, la RMSE de Lagrange uniforme passe de 0.273879 à 11.923549 entre 7 et 21 points, alors que celle sur grille de Tchebychev diminue de 0.155858 à 0.008004. Les splines uniformes atteignent leur meilleure RMSE à 15 points (0.000755).
+Les valeurs de Newton seront renseignées après la nouvelle exécution du script ; les courbes de Newton et Lagrange devraient presque se superposer. Les RMSE ci-dessus correspondent à 21 points et aux résultats de l'exécution locale. Pour le profil thermique, les splines sur grille uniforme donnent la meilleure RMSE parmi les configurations testées. Pour Runge, la RMSE de Lagrange uniforme passe de 0.273879 à 11.923549 entre 7 et 21 points, alors que celle sur grille de Tchebychev diminue de 0.155858 à 0.008004. Les splines uniformes atteignent leur meilleure RMSE à 15 points (0.000755).
 Le solveur signale une matrice mal conditionnée pour le noyau gaussien à 21 points sur grille uniforme (rcond proche de $9.48 times 10^(-17)$). Les résultats correspondants doivent être interprétés avec prudence : l'erreur peut refléter à la fois le choix du noyau et les effets des arrondis. Ces observations ne démontrent pas une supériorité universelle des splines ni des points de Tchebychev.
 
 == De l'interpolation à la collocation
