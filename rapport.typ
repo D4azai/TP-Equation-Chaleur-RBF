@@ -107,7 +107,16 @@ Les erreurs sont évaluées sur une grille commune de 2001 points. Le profil the
   figure(image("figures/interpolation_" + name + ".svg", width: 100%), caption: [Comparaison des interpolants pour 15 points : #label.])
   figure(image("figures/interpolation_erreurs_" + name + ".svg", width: 100%), caption: [Évolution de la RMSE : #label.])
 }
-Les performances doivent être comparées à partir des courbes et du fichier results/interpolation.csv. La concentration des points aux extrémités peut réduire les oscillations de Lagrange, mais ne garantit pas une amélioration pour toutes les méthodes, notamment pour le profil non dérivable au centre.
+== Analyse quantitative des interpolants
+#table(columns: (2fr, 1fr, 1fr, 1fr, 1fr),
+  table.header([Méthode], [Thermique uniforme], [Thermique Tchebychev], [Runge uniforme], [Runge Tchebychev]),
+  [Lagrange], [1898.4061], [0.9733], [11.923549], [0.008004],
+  [Spline], [0.3888], [0.7556], [0.000879], [0.000897],
+  [MQ], [0.5251], [0.8595], [0.000964], [0.004547],
+  [GA], [66.8602], [0.8823], [0.370953], [0.005221],
+)
+Les RMSE ci-dessus correspondent à 21 points et aux résultats de l'exécution locale. Pour le profil thermique, les splines sur grille uniforme donnent la meilleure RMSE parmi les configurations testées. Pour Runge, la RMSE de Lagrange uniforme passe de 0.273879 à 11.923549 entre 7 et 21 points, alors que celle sur grille de Tchebychev diminue de 0.155858 à 0.008004. Les splines uniformes atteignent leur meilleure RMSE à 15 points (0.000755).
+Le solveur signale une matrice mal conditionnée pour le noyau gaussien à 21 points sur grille uniforme (rcond proche de $9.48 times 10^(-17)$). Les résultats correspondants doivent être interprétés avec prudence : l'erreur peut refléter à la fois le choix du noyau et les effets des arrondis. Ces observations ne démontrent pas une supériorité universelle des splines ni des points de Tchebychev.
 
 == De l'interpolation à la collocation
 L'interpolation impose des valeurs connues. Dans la résolution de l'équation de la chaleur, ces valeurs ne sont disponibles que sur les conditions initiales et aux limites. Aux points intérieurs, on remplace donc les contraintes d'interpolation par l'application de l'opérateur différentiel. Cette généralisation conduit au système de collocation RBF étudié dans la section suivante.
@@ -308,6 +317,8 @@ L’amplification mesure la variation relative des coefficients divisée par la 
 Pour la grille uniforme, les deux solveurs donnent une RMSE de 0,3726 et une amplification de 19,74. Pour la grille centre / initial, la SVD tronquée réduit la RMSE de 51,8843 à 0,2864, mais augmente le résidu algébrique de 0,000871 à 0,02354 et l’amplification de 5,26 à 38,44. La régularisation améliore donc ici la précision de la solution sans réduire la sensibilité mesurée pour cette perturbation particulière.
 
 = Discussion
+L'étude d'interpolation montre que le choix des nœuds dépend de la méthode : les points de Tchebychev réduisent fortement les oscillations de Lagrange, tandis que les splines uniformes sont particulièrement précises dans les essais réalisés. Ces résultats ne se transposent pas directement à la collocation de l'EDP.
+
 La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
 
 Les deux scripts évaluent désormais directement la condition initiale à temps nul. Les tableaux utilisent la référence expérimentale : RMSE 1,05587 et erreur maximale 13,55261.
@@ -315,6 +326,8 @@ Les deux scripts évaluent désormais directement la condition initiale à temps
 Les raffinements indépendants montrent une diminution de la RMSE, accompagnée d'une hausse du conditionnement. Le gain temporel tend à ralentir pour les configurations étudiées. Le résidu différentiel reste particulièrement marqué près du sommet initial et des frontières spatiales. Les principales limites sont le profil initial non dérivable, le conditionnement des matrices denses et la dépendance au choix des centres et du noyau. La comparaison quantitative de la SVD est présentée dans la section précédente.
 
 = Conclusion
+La comparaison préalable des interpolants a mis en évidence les oscillations de Lagrange sur grille uniforme et les difficultés numériques du noyau gaussien pour certains choix de centres. Elle souligne l'intérêt de distinguer interpolation et collocation différentielle.
+
 Ce TP a permis de résoudre l'équation de la chaleur par collocation RBF et de comparer les résultats à une solution analytique. La méthode transforme l'EDP en un système linéaire et reproduit la diffusion thermique avec une précision satisfaisante aux instants positifs étudiés.
 
 Le raffinement jusqu'à 165 centres réduit significativement les erreurs, mais augmente fortement le conditionnement. L'étude du paramètre de forme confirme que précision et robustesse numérique doivent être considérées conjointement.
