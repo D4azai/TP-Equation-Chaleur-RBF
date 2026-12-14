@@ -1,0 +1,38 @@
+# TP — Équation de la chaleur par RBF
+
+Résolution numérique de l'équation de la chaleur unidimensionnelle par collocation globale avec des fonctions de base radiales multiquadriques (RBF).
+
+## Problème étudié
+
+- Domaine : `0 < x < 2`, `0 < t ≤ T`
+- Équation : `∂u/∂t = D ∂²u/∂x²`, avec `D = k/(ρC)`
+- Conditions aux limites : `u(0,t)=u(2,t)=0`
+- Condition initiale : `u(x,0)=100x` si `0≤x≤1`, et `100(2-x)` si `1<x≤2`.
+
+Le support de TP mentionne **N=30** points et la méthode RBF multiquadrique. Les valeurs `D=0.15`, `T=1` et `c=0.5` dans le code sont des **choix d'expérimentation**, à adapter aux consignes du professeur.
+
+## Démarrage
+
+```bash
+pip install -r requirements.txt
+python tp_chaleur_rbf.py
+```
+
+Le programme crée `figures/comparaison.png` et `figures/erreur.png` et affiche les erreurs sur une grille de validation.
+
+## Rapport Typst
+
+Ouvrir `rapport.typ` dans Typst (https://typst.app/) après avoir lancé le code Python pour générer les figures. Pour compiler en local :
+
+```bash
+typst compile rapport.typ rapport.pdf
+```
+
+## À compléter
+
+- vérifier les valeurs physiques et le temps final avec le professeur ;
+- comparer plusieurs nombres de centres et paramètres de forme ;
+- interpréter les résultats numériques et mettre à jour le rapport ;
+- si MATLAB est obligatoire, demander l'autorisation de présenter Python à la place.
+
+Ce projet est un TP pédagogique, et non une validation automatique de la convergence RBF.
