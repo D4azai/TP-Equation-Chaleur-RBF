@@ -37,17 +37,19 @@
     Année universitaire 2026–2027
   ]
 ]
-#outline(title: "Table des matières", depth: 2)
-#v(0.8cm)
 #text(fill: navy, weight: "bold", size: 15pt)[Résumé]
 
 Ce TP étudie la résolution de l'équation de la chaleur unidimensionnelle par collocation globale à l'aide de fonctions multiquadriques. Une implémentation Python permet de comparer la solution numérique à une série de Fourier sur une grille de validation commune. Pour 30 centres, la RMSE vaut 1,0559 ; elle atteint 0,3726 pour 165 centres, au prix d'une augmentation importante du conditionnement matriciel. L'étude du paramètre de forme montre également un compromis entre précision et sensibilité numérique.
 
 *Mots-clés :* équation de la chaleur, RBF, collocation, Fourier, conditionnement.
 
+#outline(title: "Table des matières", depth: 2)
 #pagebreak()
+
 = Introduction
 La diffusion thermique décrit le transfert de chaleur des régions chaudes vers les régions froides. Le modèle étudié est une équation aux dérivées partielles parabolique. L'objectif est de transformer cette équation en un système algébrique grâce aux fonctions de base radiales, puis de quantifier la qualité de l'approximation.
+
+Les différences finies approchent les dérivées sur une grille ; les éléments finis utilisent une formulation variationnelle. La collocation RBF choisie ici impose directement les contraintes ponctuelles et permet de modifier la répartition des centres sans reconstruire une connectivité de maillage. En contrepartie, elle produit une matrice dense.
 
 Le TP comporte trois objectifs : construire le système de collocation, comparer la solution obtenue à une référence analytique et étudier l'influence du nombre de centres et du paramètre de forme.
 
@@ -64,11 +66,18 @@ $ u_0(x)=cases(100x " si " 0 <= x <= 1, 100(2-x) " si " 1 < x <= 2). $
 Le profil est symétrique et atteint 100 au centre. Il est continu mais présente un changement brutal de pente en $x=1$.
 
 == Solution analytique
+On pose $u(x,t)=X(x)G(t)$. En substituant dans l'EDP et en séparant les variables, on obtient
+$ G'/(D G)=X''/X=-lambda. $
+Les conditions homogènes imposent $X(0)=X(2)=0$. Les solutions non triviales correspondent à $lambda_m=(m pi/2)^2$ et $G(t)=exp(-D lambda_m t)$.
+
+Par orthogonalité, le coefficient de Fourier vaut
+$ b_m=integral_0^2 u_0(x) sin(m pi x/2) dif x. $
+En scindant l'intégrale en deux à $x=1$ et en intégrant par parties, on obtient $b_m=800 sin(m pi/2)/(m^2 pi^2)$. Les modes pairs s'annulent.
+
 La séparation des variables conduit aux modes propres $sin(m pi x/2)$, associés aux facteurs temporels $exp(-D m^2 pi^2 t/4)$. Les coefficients sont obtenus par projection de la condition initiale sur ces modes. Par symétrie, seuls les modes impairs subsistent. La série peut s'écrire
 $ u_"ex"(x,t)=frac(800,pi^2) sum_(n=0)^infinity frac(cos(frac(pi(2n+1)(x-1),2)) exp(-frac(D pi^2 (2n+1)^2 t,4)),(2n+1)^2). $
 Dans le calcul, 150 termes sont retenus pour les temps positifs. Pour $t=0$, la condition initiale est évaluée directement dans les expériences complémentaires.
 
-#pagebreak()
 = Méthode RBF
 == Approximation multiquadrique
 On introduit les centres $X_i=(x_i,t_i)$ et la distance régularisée
@@ -93,7 +102,6 @@ On obtient $A alpha=F$. Les coins sont traités par la condition initiale, compa
 
 #fig("collocation", [Répartition des 30 points : condition initiale (CI), conditions aux limites (CL) et équation différentielle (EDP).], w: 60%)
 
-#pagebreak()
 = Protocole numérique
 Les calculs utilisent Python, NumPy, SciPy et Matplotlib. La configuration de référence comporte six positions spatiales et cinq instants, soit 30 centres. Les valeurs $D=0.15$, $T=1$ et $c=0.5$ sont les paramètres expérimentaux retenus.
 
@@ -108,7 +116,6 @@ Le résidu relatif algébrique $norm(A alpha-F)_2/norm(F)_2$ mesure la qualité 
 
 Les courbes montrent une diminution progressive de la température centrale et une bonne concordance aux instants positifs représentés. À l'instant initial, le sommet triangulaire est sous-estimé : la grille spatiale paire ne contient pas $x=1$ et les fonctions multiquadriques sont lisses.
 
-#pagebreak()
 == Distribution thermique et erreur
 #grid(columns: (1fr,1fr), gutter: 10pt,
   fig("diffusion", [Carte thermique RBF.], w: 100%),
@@ -120,11 +127,10 @@ La carte thermique confirme le refroidissement de la barre et la symétrie du pr
   fig("exacte_3d", [Surface analytique.], w: 100%),
   fig("rbf_3d", [Surface numérique RBF.], w: 100%),
 )
-Les surfaces permettent d'observer simultanément la position, le temps et la température. La différence principale concerne le sommet initial ; les profils se rapprochent ensuite sous l'effet de la diffusion. Les échelles verticales des deux figures ne sont pas identiques.
+Les surfaces permettent d'observer simultanément la position, le temps et la température. La différence principale concerne le sommet initial ; les profils se rapprochent ensuite sous l'effet de la diffusion. Les surfaces de température utilisent une échelle commune de 0 à 100 après régénération des figures.
 
 #fig("erreur_3d", [Localisation tridimensionnelle de l'erreur.], w: 57%)
 
-#pagebreak()
 = Étude de convergence
 Pour $c=0.5$, cinq configurations ont été évaluées sur la même grille de validation. Les résultats ci-dessous proviennent de l'exécution du script expérimental.
 
@@ -141,7 +147,6 @@ Entre 30 et 165 centres, la RMSE diminue de 64,7 % et l'erreur maximale de 74,7 
 
 Le conditionnement augmente de près de cinq ordres de grandeur. Un résidu algébrique faible ne garantit pas à lui seul la robustesse des coefficients face aux perturbations numériques.
 
-#pagebreak()
 = Influence du paramètre de forme
 Le nombre de centres est fixé à 35. Sept valeurs du paramètre $c$ sont comparées.
 
@@ -158,7 +163,6 @@ Le nombre de centres est fixé à 35. Sept valeurs du paramètre $c$ sont compar
 
 La valeur 0,75 fournit la plus faible RMSE parmi les valeurs testées, tandis que 1 minimise l'erreur maximale. La valeur 0,05 présente une RMSE proche du minimum avec un conditionnement nettement inférieur. Le choix dépend donc du critère retenu ; aucune optimalité universelle n'est démontrée.
 
-#pagebreak()
 = Influence de la distribution des points
 == Points équidistants
 Sur un intervalle $[a,b]$, les points uniformes sont définis par
@@ -200,11 +204,40 @@ La concentration temporelle près de $t=0$ améliore toutefois la RMSE pour $N=3
 #figure(image("figures/distributions.png", width: 95%), caption: [Six répartitions de points de collocation étudiées.])
 #figure(image("figures/distributions_comparaison.png", width: 95%), caption: [Influence de la distribution des points sur les erreurs et le conditionnement en fonction du nombre de centres.])
 
-#pagebreak()
+= Implémentation et validation avancée
+== Algorithme
+#block(fill: rgb("#e3eef2"), inset: 12pt, radius: 4pt)[
+  1. Définir les paramètres et générer les centres.
+  2. Évaluer le noyau et ses dérivées.
+  3. Assembler les lignes CI, CL et EDP.
+  4. Résoudre le système linéaire sans inversion explicite.
+  5. Évaluer la solution sur la grille de validation.
+  6. Calculer les erreurs, le résidu et le conditionnement.
+]
+
+== Noyaux complémentaires
+En notant $s=(x-x_i)^2+(t-t_i)^2$, on compare les fonctions multiquadrique, multiquadrique inverse et gaussienne :
+$ phi_"MQ"(s)=sqrt(s+c^2), quad phi_"IMQ"(s)=1/sqrt(s+c^2). $
+$ phi_"GA"(s)=exp(-s/c^2). $
+Pour un noyau écrit comme fonction de $s$, la règle de chaîne donne
+$ cal(L) phi=2(t-t_i)phi'(s)-D(2phi'(s)+4(x-x_i)^2 phi''(s)). $
+Le même paramètre numérique ne correspond pas nécessairement à la même largeur effective pour tous les noyaux.
+
+== Résidu et stabilité
+Le résidu différentiel est $cal(R)(x,t)=cal(L) u_"RBF"(x,t)$. Il est évalué sur les points intérieurs de la grille de validation, distincte de la grille de collocation mais pouvant partager certains points.
+Pour une matrice inversible fixée, une perturbation du second membre vérifie
+$ norm(delta alpha)/norm(alpha) <= kappa_2(A) norm(delta F)/norm(F). $
+Le script validation.py teste une perturbation relative de $10^(-8)$ avec une graine fixée. La SVD tronquée élimine les valeurs singulières inférieures à un seuil relatif de $10^(-10)$ ; elle peut réduire la sensibilité mais introduire un biais.
+
+== Protocole des extensions
+Les raffinements spatial et temporel sont étudiés séparément, puis les noyaux et les distributions sont comparés pour plusieurs valeurs de $c$. Les figures suivantes sont insérées après génération. Les conclusions quantitatives de ces nouvelles expériences restent à établir.
+#for (name, cap) in (("residu", "Résidu différentiel"), ("spatial", "Raffinement spatial"), ("temporel", "Raffinement temporel"), ("noyaux", "Comparaison des noyaux"), ("distribution_c", "Interaction distribution et paramètre de forme")) {
+  figure(image("figures/" + name + ".svg", width: 95%), caption: cap)
+}
 = Discussion
 La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
 
-Le script principal utilise une série de Fourier tronquée même à temps nul, ce qui explique sa RMSE de 1,05568 et son erreur maximale de 13,4175. Les tableaux de ce rapport utilisent exclusivement la référence expérimentale corrigée à temps nul : RMSE 1,05587 et erreur maximale 13,55261.
+Les deux scripts évaluent désormais directement la condition initiale à temps nul. Les tableaux utilisent la référence expérimentale : RMSE 1,05587 et erreur maximale 13,55261.
 
 Les principales limites sont le caractère non lisse du profil initial, le conditionnement des matrices denses et l'absence d'une étude séparée des raffinements spatial et temporel. Une validation supplémentaire pourrait mesurer le résidu différentiel sur des points indépendants et comparer des grilles non uniformes.
 
@@ -213,6 +246,11 @@ Ce TP a permis de résoudre l'équation de la chaleur par collocation RBF et de 
 
 Le raffinement jusqu'à 165 centres réduit significativement les erreurs, mais augmente fortement le conditionnement. L'étude du paramètre de forme confirme que précision et robustesse numérique doivent être considérées conjointement.
 
+Les distributions uniformes donnent la meilleure RMSE à 165 centres parmi les six configurations testées à c = 0,5. La concentration des centres peut au contraire conduire à une forte dégradation numérique. Cette conclusion reste limitée aux paramètres étudiés.
+
 = Références
+- G. E. Fasshauer (2007), _Meshfree Approximation Methods with MATLAB_, World Scientific.
+- H. Wendland (2005), _Scattered Data Approximation_, Cambridge University Press.
+- B. Fornberg et N. Flyer (2015), _A Primer on Radial Basis Functions with Applications to the Geosciences_, SIAM.
 - Support de cours : TP 1.2, RBF — Équation de la chaleur, document fourni par l'enseignant.
 - Code et expériences numériques : #link("https://github.com/D4azai/TP-Equation-Chaleur-RBF")[dépôt du TP].
