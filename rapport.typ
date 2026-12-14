@@ -45,7 +45,7 @@
 ]
 #text(fill: navy, weight: "bold", size: 15pt)[Résumé]
 
-Ce TP étudie la résolution de l'équation de la chaleur unidimensionnelle par collocation globale à l'aide de fonctions multiquadriques. Une implémentation Python permet de comparer la solution numérique à une série de Fourier sur une grille de validation commune. Pour 30 centres, la RMSE vaut 1,0559 ; elle atteint 0,3726 pour 165 centres, au prix d'une augmentation importante du conditionnement matriciel. L'étude du paramètre de forme montre également un compromis entre précision et sensibilité numérique.
+Une étude préalable de 80 configurations compare Lagrange, Newton, les splines cubiques et deux noyaux RBF sur des grilles uniformes et de Tchebychev–Lobatto. Elle met en évidence le phénomène de Runge et la dépendance de la précision à la distribution des nœuds. Ce TP étudie la résolution de l'équation de la chaleur unidimensionnelle par collocation globale à l'aide de fonctions multiquadriques. Une implémentation Python permet de comparer la solution numérique à une série de Fourier sur une grille de validation commune. Pour 30 centres, la RMSE vaut 1,0559 ; elle atteint 0,3726 pour 165 centres, au prix d'une augmentation importante du conditionnement matriciel. L'étude du paramètre de forme montre également un compromis entre précision et sensibilité numérique.
 
 *Mots-clés :* équation de la chaleur, RBF, collocation, Fourier, conditionnement.
 
@@ -57,7 +57,7 @@ La diffusion thermique décrit le transfert de chaleur des régions chaudes vers
 
 Les différences finies approchent les dérivées sur une grille ; les éléments finis utilisent une formulation variationnelle. La collocation RBF choisie ici impose directement les contraintes ponctuelles et permet de modifier la répartition des centres sans reconstruire une connectivité de maillage. En contrepartie, elle produit une matrice dense. Pour les fondements de l’approximation sans maillage, voir Fasshauer (2007) et Wendland (2005).
 
-Le TP comporte trois objectifs : construire le système de collocation, comparer la solution obtenue à une référence analytique et étudier l'influence du nombre de centres et du paramètre de forme.
+Après la comparaison des cinq interpolants, le TP comporte trois objectifs : construire le système de collocation, comparer la solution obtenue à une référence analytique et étudier l'influence du nombre de centres et du paramètre de forme.
 
 = Modélisation mathématique
 == Équation et conditions
@@ -116,14 +116,34 @@ Les erreurs sont évaluées sur une grille commune de 2001 points. Le profil the
 == Analyse quantitative des interpolants
 #table(columns: (2fr, 1fr, 1fr, 1fr, 1fr),
   table.header([Méthode], [Thermique uniforme], [Thermique Tchebychev], [Runge uniforme], [Runge Tchebychev]),
-  [Newton], [—], [—], [—], [—],
+  [Newton], [1898.4061], [0.9733], [11.923549], [0.008004],
   [Lagrange], [1898.4061], [0.9733], [11.923549], [0.008004],
   [Spline], [0.3888], [0.7556], [0.000879], [0.000897],
   [MQ], [0.5251], [0.8595], [0.000964], [0.004547],
   [GA], [66.8602], [0.8823], [0.370953], [0.005221],
 )
-Les valeurs de Newton seront renseignées après la nouvelle exécution du script ; les courbes de Newton et Lagrange devraient presque se superposer. Les RMSE ci-dessus correspondent à 21 points et aux résultats de l'exécution locale. Pour le profil thermique, les splines sur grille uniforme donnent la meilleure RMSE parmi les configurations testées. Pour Runge, la RMSE de Lagrange uniforme passe de 0.273879 à 11.923549 entre 7 et 21 points, alors que celle sur grille de Tchebychev diminue de 0.155858 à 0.008004. Les splines uniformes atteignent leur meilleure RMSE à 15 points (0.000755).
+Les RMSE de Newton et de Lagrange coïncident à la précision affichée. Pour le profil thermique uniforme à 21 points, leur différence de RMSE est d'environ 3.6 × 10⁻⁹ ; il ne s'agit pas de l'écart ponctuel maximal. Les RMSE ci-dessus correspondent à 21 points et aux résultats de l'exécution locale. Pour le profil thermique, les splines sur grille uniforme donnent la meilleure RMSE parmi les configurations testées. Pour Runge, la RMSE de Lagrange uniforme passe de 0.273879 à 11.923549 entre 7 et 21 points, alors que celle sur grille de Tchebychev diminue de 0.155858 à 0.008004. Les splines uniformes atteignent leur meilleure RMSE à 15 points (0.000755).
 Le solveur signale une matrice mal conditionnée pour le noyau gaussien à 21 points sur grille uniforme (rcond proche de $9.48 times 10^(-17)$). Les résultats correspondants doivent être interprétés avec prudence : l'erreur peut refléter à la fois le choix du noyau et les effets des arrondis. Ces observations ne démontrent pas une supériorité universelle des splines ni des points de Tchebychev.
+
+== Comparaison algorithmique : Newton et Lagrange
+Pour N nœuds, les différences divisées nécessitent un coût quadratique et un stockage linéaire ; l'évaluation emboîtée coûte un nombre linéaire d'opérations par point. La formulation barycentrique générale de Lagrange possède également un coût quadratique de préparation et un coût linéaire par point. Newton permet en outre d'ajouter un nœud sans recalculer tous les coefficients.
+
+Le tableau suivant présente les diagnostics à 21 points. Les temps en microsecondes correspondent à la médiane de cinq séries de cinq appels, construction et évaluation sur 2001 points comprises, hors tracés. Ils dépendent de la machine et des bibliothèques. Les écarts aux nœuds et entre interpolants sont des maxima absolus.
+
+#let diag = csv("results/newton_diagnostics.csv")
+#let dr = diag.slice(1).filter(r => r.at(2) == "21")
+#let sci(v) = {
+  let n = float(v)
+  if n == 0 { [0] } else {
+    let e = int(calc.floor(calc.log(calc.abs(n), base: 10)))
+    [#str(calc.round(n / calc.pow(10, e), digits: 2)) × 10#super(str(e))]
+  }
+}
+#table(columns: (1.5fr, 1fr, 1fr, 1fr, 1fr, 1fr), inset: 4pt,
+  table.header([Cas], [Écart N/L], [Nœuds L], [Nœuds N], [L (µs)], [N (µs)]),
+  ..dr.map(r => (r.at(0) + "/" + r.at(1), sci(r.at(3)), sci(r.at(4)), sci(r.at(5)), str(calc.round(float(r.at(6)), digits: 1)), str(calc.round(float(r.at(7)), digits: 1)))).flatten()
+)
+Les écarts numériques ne remettent pas en cause l'unicité du polynôme. Le chronométrage compare les implémentations Python utilisées, non une supériorité intrinsèque de l'une des formulations.
 
 == De l'interpolation à la collocation
 L'interpolation impose des valeurs connues. Dans la résolution de l'équation de la chaleur, ces valeurs ne sont disponibles que sur les conditions initiales et aux limites. Aux points intérieurs, on remplace donc les contraintes d'interpolation par l'application de l'opérateur différentiel. Cette généralisation conduit au système de collocation RBF étudié dans la section suivante.
@@ -324,6 +344,7 @@ L’amplification mesure la variation relative des coefficients divisée par la 
 Pour la grille uniforme, les deux solveurs donnent une RMSE de 0,3726 et une amplification de 19,74. Pour la grille centre / initial, la SVD tronquée réduit la RMSE de 51,8843 à 0,2864, mais augmente le résidu algébrique de 0,000871 à 0,02354 et l’amplification de 5,26 à 38,44. La régularisation améliore donc ici la précision de la solution sans réduire la sensibilité mesurée pour cette perturbation particulière.
 
 = Discussion
+Newton et Lagrange donnent des RMSE identiques à la précision affichée. Le choix de la formulation ne suffit donc pas à éliminer les oscillations de Runge ; la distribution des nœuds est déterminante dans les essais polynomiaux.
 L'étude d'interpolation montre que le choix des nœuds dépend de la méthode : les points de Tchebychev réduisent fortement les oscillations de Lagrange, tandis que les splines uniformes sont particulièrement précises dans les essais réalisés. Ces résultats ne se transposent pas directement à la collocation de l'EDP.
 
 La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
@@ -333,6 +354,7 @@ Les deux scripts évaluent désormais directement la condition initiale à temps
 Les raffinements indépendants montrent une diminution de la RMSE, accompagnée d'une hausse du conditionnement. Le gain temporel tend à ralentir pour les configurations étudiées. Le résidu différentiel reste particulièrement marqué près du sommet initial et des frontières spatiales. Les principales limites sont le profil initial non dérivable, le conditionnement des matrices denses et la dépendance au choix des centres et du noyau. La comparaison quantitative de la SVD est présentée dans la section précédente.
 
 = Conclusion
+Les 80 configurations d'interpolation confirment l'équivalence numérique de Newton et Lagrange à la précision des RMSE affichées, ainsi que l'intérêt des splines sur grille uniforme pour le profil thermique étudié.
 La comparaison préalable des interpolants a mis en évidence les oscillations de Lagrange sur grille uniforme et les difficultés numériques du noyau gaussien pour certains choix de centres. Elle souligne l'intérêt de distinguer interpolation et collocation différentielle.
 
 Ce TP a permis de résoudre l'équation de la chaleur par collocation RBF et de comparer les résultats à une solution analytique. La méthode transforme l'EDP en un système linéaire et reproduit la diffusion thermique avec une précision satisfaisante aux instants positifs étudiés.
