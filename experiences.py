@@ -36,7 +36,10 @@ def experiment(nx, nt, c):
 def surface(z, title, filename, label, cmap):
     fig = plt.figure(figsize=(8, 6))
     ax = fig.add_subplot(projection="3d")
-    s = ax.plot_surface(xx, tt, z, cmap=cmap, linewidth=0)
+    limits = dict(vmin=0, vmax=100) if label == "Temperature" else {}
+    s = ax.plot_surface(xx, tt, z, cmap=cmap, linewidth=0, **limits)
+    if limits:
+        ax.set_zlim(0, 100)
     ax.set(xlabel="Position x", ylabel="Temps t", zlabel=label, title=title)
     fig.colorbar(s, ax=ax, shrink=.65, pad=.12)
     fig.tight_layout()
