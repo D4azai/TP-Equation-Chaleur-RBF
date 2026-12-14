@@ -55,6 +55,7 @@ def run(nx,nt,c,kernel="MQ",kx="uniforme",kt="uniforme",method="direct"):
     return row,residual
 
 def main():
+    plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "svg.fonttype": "none", "figure.dpi": 150})
     Path("results").mkdir(exist_ok=True); Path("figures").mkdir(exist_ok=True)
     cases=[]
     for n in (5,7,9,11,15):
@@ -88,8 +89,8 @@ def main():
         for label,kt in labels:
             rr=[r for r in subset if r[group]==label and (not kt or r["temps"]==kt)]
             for ax,metric in zip(axes,("rmse","condition")):
-                ax.semilogy([r[key] for r in rr],[r[metric] for r in rr],"o-",label=label+(" / "+kt if kt else ""))
-                ax.set(xlabel=key,ylabel=metric); ax.grid(alpha=.2)
+                ax.semilogy([r[key] for r in rr],[r[metric] for r in rr],"o-",label={"chebyshev":"Tchebychev", "uniforme":"Uniforme", "centre":"Centre", "MQ":"MQ", "IMQ":"IMQ", "GA":"Gaussienne"}.get(label,label)+(" / "+{"chebyshev":"Tchebychev", "uniforme":"Uniforme", "initial":"Initial"}.get(kt,kt) if kt else ""))
+                ax.set(xlabel={"nx":"Nombre de points spatiaux", "nt":"Nombre d’instants", "c":"Paramètre de forme c"}[key], ylabel={"rmse":"RMSE", "condition":"Conditionnement de A"}[metric]); ax.grid(alpha=.2)
         axes[0].legend(fontsize=7); fig.tight_layout()
         fig.savefig("figures/"+study+".svg"); plt.close(fig)
 
