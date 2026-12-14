@@ -6,6 +6,16 @@ import matplotlib.pyplot as plt
 from scipy.interpolate import BarycentricInterpolator, CubicSpline
 from scipy.linalg import solve
 
+def newton_interpolate(q, y, x):
+    """Différences divisées et évaluation emboîtée de Newton."""
+    a = np.array(y, dtype=float, copy=True)
+    for k in range(1, len(q)):
+        a[k:] = (a[k:] - a[k-1:-1]) / (q[k:] - q[:-k])
+    p = np.full_like(x, a[-1], dtype=float)
+    for k in range(len(q)-2, -1, -1):
+        p = a[k] + (x-q[k])*p
+    return p
+
 def main():
     Path("figures").mkdir(exist_ok=True)
     Path("results").mkdir(exist_ok=True)
@@ -24,6 +34,7 @@ def main():
                 r = (x[:,None]-q[None,:])**2
                 a = (q[:,None]-q[None,:])**2
                 predictions = {"Lagrange": BarycentricInterpolator(q,y)(x),
+                               "Newton": newton_interpolate(q,y,x),
                                "Spline": CubicSpline(q,y,bc_type="natural")(x)}
                 for method, kernel in (("MQ",lambda s: np.sqrt(s+c*c)),
                                        ("GA",lambda s: np.exp(-s/c**2))):
@@ -35,7 +46,7 @@ def main():
                     rows.append(row)
                     print(row)
                     if n==15:
-                        ax.plot(x,pred,label=method)
+                        ax.plot(x,pred,label=method, linestyle=":" if method=="Newton" else "-")
                 if n==15:
                     ax.plot(x,f(x),"k--",label="Exacte")
                     ax.scatter(q,y,c="black",s=12,zorder=5)
@@ -46,9 +57,9 @@ def main():
         plt.close(fig)
         fig,axes=plt.subplots(1,2,figsize=(10,4),constrained_layout=True)
         for ax,distribution in zip(axes,("uniforme","tchebychev")):
-            for method in ("Lagrange","Spline","MQ","GA"):
+            for method in ("Lagrange","Newton","Spline","MQ","GA"):
                 rr=[r for r in rows if r["fonction"]==name and r["distribution"]==distribution and r["methode"]==method]
-                ax.semilogy([r["N"] for r in rr],[r["rmse"] for r in rr],"o-",label=method)
+                ax.semilogy([r["N"] for r in rr],[r["rmse"] for r in rr],"x:" if method=="Newton" else "o-",label=method)
             ax.set(title=distribution.capitalize(),xlabel="Nombre de points",ylabel="RMSE")
             ax.legend(); ax.grid(alpha=.2)
         fig.savefig("figures/interpolation_erreurs_"+name+".svg")
