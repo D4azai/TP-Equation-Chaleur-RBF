@@ -1,4 +1,4 @@
-#set document(title: "Résolution numérique de l'équation de la chaleur", author: "Aymane CHELLAK")
+#set document(title: "Résolution numérique de l'équation de la chaleur", author: ("Aymane CHELLAK", "Nawfal TAOUQi"))
 #let navy = rgb("#17334a")
 #let teal = rgb("#087e83")
 #set page(paper: "a4", margin: (x: 2.2cm, y: 2cm), numbering: "1")
@@ -26,12 +26,16 @@
     #v(0.3cm)
     #text(size: 16pt)[Méthode des fonctions de base radiales (RBF)]
     #v(0.5cm)
-    #image("figures/exacte_3d.png", width: 86%)
+    #image("figures/exacte_3d.png", width: 66%)
     #text(size: 10pt, fill: teal)[Diffusion thermique — solution analytique de référence]
     #v(0.6cm)
-    #text(weight: "bold")[Réalisé par : Aymane CHELLAK]
+    #text(weight: "bold")[Réalisé par : Aymane CHELLAK et Nawfal TAOUQi]
     #linebreak()
     Filière : Data Science et Informatique
+    #v(0.3cm)
+    #link("https://github.com/D4azai/TP-Equation-Chaleur-RBF")[#image("github-qr.svg", width: 2.5cm)]
+    #linebreak()
+    #text(size: 9pt, fill: teal)[#link("https://github.com/D4azai/TP-Equation-Chaleur-RBF")[github.com/D4azai/TP-Equation-Chaleur-RBF]]
     #v(1fr)
     #line(length: 100%, stroke: 1pt + teal)
     Année universitaire 2026–2027
@@ -182,7 +186,7 @@ Six combinaisons sont comparées avec $c=0.5$ et les mêmes valeurs de $N$ sur l
   columns: (1.55fr, 1fr, 0.8fr, 0.9fr, 1fr),
   inset: 5pt,
   stroke: 0.4pt + luma(210),
-  [*Espace*], [*Temps*], [*N*], [*RMSE*], [*$kappa_2(A)$*],
+  table.header([*Espace*], [*Temps*], [*N*], [*RMSE*], [*$kappa_2(A)$*]),
   [Uniforme], [Uniforme], [35], [2,2524], [1,71 × 10⁴],
   [Uniforme], [Uniforme], [165], [0,3726], [1,04 × 10⁹],
   [Tchebychev], [Uniforme], [35], [3,5894], [6,05 × 10⁴],
@@ -230,23 +234,24 @@ $ norm(delta alpha)/norm(alpha) <= kappa_2(A) norm(delta F)/norm(F). $
 Le script validation.py teste une perturbation relative de $10^(-8)$ avec une graine fixée. La SVD tronquée élimine les valeurs singulières inférieures à un seuil relatif de $10^(-10)$ ; elle peut réduire la sensibilité mais introduire un biais.
 
 == Protocole des extensions
-Les raffinements spatial et temporel sont étudiés séparément, puis les noyaux et les distributions sont comparés pour plusieurs valeurs de $c$. Les figures suivantes sont insérées après génération. Les conclusions quantitatives de ces nouvelles expériences restent à établir.
+Les raffinements spatial et temporel sont étudiés séparément, puis les noyaux et les distributions sont comparés pour plusieurs valeurs de $c$. Les figures suivantes présentent les résultats obtenus. Leur interprétation graphique est donnée après chaque figure.
 #for (name, cap) in (("residu", "Résidu différentiel"), ("spatial", "Raffinement spatial"), ("temporel", "Raffinement temporel"), ("noyaux", "Comparaison des noyaux"), ("distribution_c", "Interaction distribution et paramètre de forme")) {
-  figure(image("figures/" + name + ".svg", width: 95%), caption: cap)
+  figure(image("figures/" + name + ".svg", width: if name == "residu" { 68% } else { 95% }), caption: cap)
+  if name == "residu" [Le résidu est maximal près du sommet initial et reste notable près des frontières. La collocation ponctuelle ne garantit donc pas la satisfaction globale de l’EDP.] else if name == "spatial" [À nombre d’instants fixé, la RMSE diminue avec le raffinement spatial, tandis que le conditionnement augmente.] else if name == "temporel" [Le gain de précision ralentit aux grands nombres d’instants, malgré une hausse rapide du conditionnement.] else if name == "noyaux" [Le noyau gaussien est particulièrement sensible au paramètre de forme. Le noyau multiquadrique présente une RMSE plus stable sur les valeurs testées.] else [La concentration simultanée des centres peut dégrader fortement la précision lorsque le paramètre de forme augmente.]
 }
 = Discussion
 La méthode reproduit les tendances physiques attendues. Pour la configuration de référence, la RMSE initiale vaut 3,4359 contre 0,9678 aux temps strictement positifs. La régularisation thermique facilite l'approximation après l'instant initial.
 
 Les deux scripts évaluent désormais directement la condition initiale à temps nul. Les tableaux utilisent la référence expérimentale : RMSE 1,05587 et erreur maximale 13,55261.
 
-Les principales limites sont le caractère non lisse du profil initial, le conditionnement des matrices denses et l'absence d'une étude séparée des raffinements spatial et temporel. Une validation supplémentaire pourrait mesurer le résidu différentiel sur des points indépendants et comparer des grilles non uniformes.
+Les raffinements indépendants montrent une diminution de la RMSE, accompagnée d'une hausse du conditionnement. Le gain temporel tend à ralentir pour les configurations étudiées. Le résidu différentiel reste particulièrement marqué près du sommet initial et des frontières spatiales. Les principales limites sont le profil initial non dérivable, le conditionnement des matrices denses et la dépendance au choix des centres et du noyau. Les résultats de la SVD doivent être quantifiés à partir du fichier validation.csv.
 
 = Conclusion
 Ce TP a permis de résoudre l'équation de la chaleur par collocation RBF et de comparer les résultats à une solution analytique. La méthode transforme l'EDP en un système linéaire et reproduit la diffusion thermique avec une précision satisfaisante aux instants positifs étudiés.
 
 Le raffinement jusqu'à 165 centres réduit significativement les erreurs, mais augmente fortement le conditionnement. L'étude du paramètre de forme confirme que précision et robustesse numérique doivent être considérées conjointement.
 
-Les distributions uniformes donnent la meilleure RMSE à 165 centres parmi les six configurations testées à c = 0,5. La concentration des centres peut au contraire conduire à une forte dégradation numérique. Cette conclusion reste limitée aux paramètres étudiés.
+Les distributions uniformes donnent la meilleure RMSE à 165 centres parmi les six configurations testées à c = 0,5. La concentration des centres peut au contraire conduire à une forte dégradation numérique. Cette conclusion reste limitée aux paramètres étudiés. Les raffinements séparés, la comparaison des noyaux et la carte du résidu confirment la nécessité de contrôler simultanément la précision et la stabilité. Une sélection conjointe du noyau, de la distribution et du paramètre de forme constitue une perspective naturelle.
 
 = Références
 - G. E. Fasshauer (2007), _Meshfree Approximation Methods with MATLAB_, World Scientific.
